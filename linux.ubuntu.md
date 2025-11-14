@@ -77,6 +77,23 @@ prime-select nvidia
 
 ```
 
+```sh
+
+# Check for kernel modules
+lsmod | grep nvidia
+
+# Check NVIDIA driver status
+nvidia-smi
+
+# check available versions of drivers
+ubuntu-drivers devices
+
+# If drivers are missing or you see issues, install/reinstall:
+sudo apt update
+sudo apt install nvidia-driver-580  # or latest available
+
+```
+
 ### change in BIOS
 - disable secure boot (some suggested, I already had this setting on)
 - force using NVIDIA graphics card, by selecting `discrete graphics card` this was a game changer here or revert to `hybrid`.

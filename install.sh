@@ -23,8 +23,8 @@ sudo apt install htop curl jq vim tree direnv -y
 
 sudo snap install yq
 
-echo  -e "Installing net-tools"
-sudo apt install net-tools -y
+echo  -e "Installing networking tools"
+sudo apt install net-tools iproute2 -y
 
 if ! grep -qF "half-life" ~/.bashrc; then
   echo  -e "${GREEN}Installing om-my-bash${NC}"
