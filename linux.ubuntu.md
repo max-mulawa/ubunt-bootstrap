@@ -9,13 +9,22 @@ created: 1667493670048
 # Create ISO 
 
 ```shell
+wget https://releases.ubuntu.com/resolute/ubuntu-26.04-desktop-amd64.iso
+sudo dd bs=4M if=./ubuntu-26.04-desktop-amd64.iso of=/dev/sdb conv=fdatasync status=progress
+
 wget https://releases.ubuntu.com/noble/ubuntu-24.04.1-desktop-amd64.iso
 wget https://releases.ubuntu.com/noble/SHA256SUMS
 wget https://releases.ubuntu.com/noble/SHA256SUMS.gpg
 
+sudo dd bs=4M if=./ubuntu-24.04.1-desktop-amd64.iso of=/dev/sdb conv=fdatasync status=progress
+
+
+wget https://releases.ubuntu.com/jammy/ubuntu-22.04.5-desktop-amd64.iso
+sudo dd bs=4M if=./ubuntu-22.04.5-desktop-amd64.iso of=/dev/sdb conv=fdatasync status=progress
+
+
 sha256sum -c SHA256SUMS 2>&1 | grep OK
 
-sudo dd bs=4M if=./ubuntu-24.04.1-desktop-amd64.iso of=/dev/sdb conv=fdatasync status=progress
 ```
 
 # make monitor dual display work
@@ -88,10 +97,13 @@ nvidia-smi
 # check available versions of drivers
 ubuntu-drivers devices
 
+# upgrade instead of installing
+apt list --upgradable | head -40
+sudo apt full-upgrade
+
 # If drivers are missing or you see issues, install/reinstall:
 sudo apt update
 sudo apt install nvidia-driver-580  # or latest available
-
 ```
 
 ### change in BIOS
@@ -101,3 +113,61 @@ sudo apt install nvidia-driver-580  # or latest available
 ## Desiner Compact Keyboard 
 
 Hold for 5 seconds to start pairing `F1+fn` and then it should appear and connect with provided PIN
+
+
+## Update Chrome 
+
+```sh
+sudo apt update && sudo apt install --only-upgrade google-chrome-stable
+```
+
+## Update Go
+
+```sh
+bash <<'EOF'
+set -euo pipefail
+
+export PATH="/usr/local/go/bin:${HOME}/go/bin:${PATH}"
+
+goos=linux
+case "$(uname -m)" in
+  x86_64) goarch=amd64 ;;
+  aarch64|arm64) goarch=arm64 ;;
+  *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+esac
+
+latest=$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -n1)
+current=$(go env GOVERSION 2>/dev/null || true)
+echo "Go current: ${current:-none}  latest: ${latest}"
+
+if [ "$current" != "$latest" ]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  file="${latest}.${goos}-${goarch}.tar.gz"
+  expected=$(curl -fsSL 'https://go.dev/dl/?mode=json' \
+    | jq -r --arg v "$latest" --arg f "$file" \
+      '.[] | select(.version==$v) | .files[] | select(.filename==$f) | .sha256')
+  curl -fsSL -o "$tmp/$file" "https://go.dev/dl/${file}"
+  echo "${expected}  $tmp/$file" | sha256sum -c -
+  sudo rm -rf /usr/local/go
+  sudo tar -C /usr/local -xzf "$tmp/$file"
+fi
+
+hash -r
+go version
+
+gobin=$(go env GOBIN)
+[ -n "$gobin" ] || gobin="$(go env GOPATH)/bin"
+
+if [ -d "$gobin" ]; then
+  for bin in "$gobin"/*; do
+    [ -f "$bin" ] && [ -x "$bin" ] || continue
+    pkg=$(go version -m "$bin" 2>/dev/null | awk '$1=="path" {print $2; exit}')
+    [ -n "$pkg" ] || continue
+    [ "$pkg" = "command-line-arguments" ] && continue
+    echo "Updating ${pkg} ($(basename "$bin"))"
+    go install "${pkg}@latest"
+  done
+fi
+EOF
+```

@@ -20,3 +20,10 @@ if ! grep -qF "protobuf" ~/.bashrc; then
     # for go installation: export PATH=$PATH:/usr/local/go/bin:/home/max/go/bin
     # go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
 fi
+
+# see https://help.dropbox.com/installs/linux-commands#What-Linux-commands-are-available-on-Dropbox
+# install
+dropbox start i
+
+dropbox autostart y
+

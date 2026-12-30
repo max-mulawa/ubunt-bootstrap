@@ -1,0 +1,22 @@
+# Load .envrc files only under ~/src. Unload when leaving that tree.
+_direnv_hook_src() {
+  local previous_exit_status=$?
+  trap -- '' SIGINT
+  case "${PWD}/" in
+    "${HOME}/src/"*)
+      eval "$(direnv export bash)"
+      ;;
+    *)
+      if [ -n "${DIRENV_DIFF-}${DIRENV_DIR-}" ]; then
+        eval "$(direnv export bash)"
+      fi
+      ;;
+  esac
+  trap - SIGINT
+  return $previous_exit_status
+}
+if command -v direnv >/dev/null 2>&1; then
+  if [[ ";${PROMPT_COMMAND-};" != *";_direnv_hook_src;"* ]]; then
+    PROMPT_COMMAND="_direnv_hook_src${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+  fi
+fi
